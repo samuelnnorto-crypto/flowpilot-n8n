@@ -1,0 +1,10 @@
+{
+  "name": "flowpilot-n8n",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/flow.test.mjs",
+    "build": "node tools/build.mjs",
+    "webhook": "node local.mjs"
+  }
+}

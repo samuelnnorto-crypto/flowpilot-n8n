@@ -1,0 +1,31 @@
+{
+  "events": [
+    {
+      "id": "R-204",
+      "text": "The dryer motor is broken. It stopped working. Can a technician fix it?",
+      "failures": 2
+    },
+    {
+      "id": "R-204",
+      "text": "The dryer motor is broken. It stopped working. Can a technician fix it?"
+    },
+    {
+      "id": "R-205",
+      "text": "Please refund the duplicate charge on my invoice."
+    },
+    {
+      "id": "R-205",
+      "action": "approve",
+      "route": "billing"
+    },
+    {
+      "id": "R-206",
+      "text": "Please reschedule my appointment for Friday.",
+      "failures": 3
+    },
+    {
+      "id": "R-207",
+      "text": "I have a new question about that note."
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlowPilot • Service desk lab</title>
+<meta name="description" content="Run a local request router, trigger retries and approve a billing exception. Includes an importable n8n workflow.">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><div class="bar">
+<a class="brand" href="./"><img width="37" height="37" src="mark.svg" alt="">FlowPilot</a>
+<nav><button id="home" class="tab active"><i data-i="flow"></i>Workflow</button><button id="showLog" class="tab"><i data-i="clock"></i>Event log <small id="count">0</small></button></nav>
+<div class="end"><a id="source" href="https://github.com/samuelnnorto-crypto/flowpilot-n8n" target="_blank" rel="noopener">Source <i data-i="out"></i></a>
+<a class="pill" href="workflow/flowpilot.json" download><i data-i="download"></i> Get n8n workflow</a></div>
+</div></header>
+<main>
+<div class="pagehead"><div><h1>Service desk intake</h1><p>Route a request, investigate a failure or step in for a review.</p></div>
+<div class="sandbox"><i data-i="shield"></i> Local sandbox</div></div>
+<section id="work">
+<form id="request">
+<h2>Incoming request</h2>
+<p class="hint">Choose a test case to run it.</p>
+<div id="cases"></div>
+<div class="row break"><label for="text">Message</label><span class="meta" id="size"></span></div>
+<textarea id="text" maxlength="320" rows="4" spellcheck="false" required></textarea>
+<div class="row"><label for="fail">Simulated 503s</label><select id="fail" aria-label="Failures before successful write"><option value="0">None</option><option value="1">Once</option><option value="2" selected>Twice</option><option value="3">All three</option></select></div>
+<button type="submit" class="mainbtn"><i data-i="play"></i>Run new request</button>
+<div id="formnote" role="status">English examples only. Text stays in this tab.</div>
+</form>
+<div id="inspect">
+<div id="map">
+<div class="mapbar"><span class="meta" id="runid"></span><span id="result" role="status"></span></div>
+<div class="network" id="network">
+<svg viewBox="0 0 800 272" preserveAspectRatio="none" aria-hidden="true">
+<path d="M86 136H290" class="wire on"/><path id="bypass" class="wire" d="M290 136H518"/>
+<path id="reviewPath" d="M290 136H316Q344 136 344 106V79Q344 46 378 46H428Q462 46 462 79V102Q462 136 502 136H518" class="wire"/>
+<path id="retries" d="M518 137H550Q580 137 580 163V195Q580 227 548 227H487Q456 227 456 194V167Q456 137 482 137H518" class="wire"/>
+<path id="toOut" d="M518 136H711" class="wire"/>
+</svg>
+<div id="nodes"></div>
+</div>
+<div id="mapnote"></div>
+</div>
+<section id="detail" aria-live="polite"></section>
+</div>
+</section>
+<section id="ledger" hidden>
+<div class="row"><h2>Event log</h2><button id="download" class="pill"><i data-i="download"></i>Export JSON</button></div>
+<p id="summary"></p><div class="tableclip"><table><thead><tr><th>Event</th><th>Request</th><th>Action</th><th>Details</th></tr></thead><tbody id="events"></tbody></table></div>
+</section>
+<footer><span>In-memory classifier · Simulated writes and delays · No external API calls</span><a href="https://github.com/samuelnnorto-crypto/flowpilot-n8n/blob/main/docs/runbook.md" target="_blank" rel="noopener">Read the runbook <i data-i="out"></i></a></footer>
+</main>
+<script type="module" src="app.js"></script>
+</body></html>

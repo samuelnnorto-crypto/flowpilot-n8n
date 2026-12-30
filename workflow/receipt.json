@@ -1,0 +1,193 @@
+{
+  "requests": [
+    {
+      "id": "R-204",
+      "state": "delivered",
+      "route": "repair",
+      "attempts": 3,
+      "elapsed": 3000,
+      "reason": null
+    },
+    {
+      "id": "R-205",
+      "state": "delivered",
+      "route": "billing",
+      "attempts": 1,
+      "elapsed": 0,
+      "reason": "payment"
+    },
+    {
+      "id": "R-206",
+      "state": "parked",
+      "route": "booking",
+      "attempts": 3,
+      "elapsed": 3000,
+      "reason": null
+    },
+    {
+      "id": "R-207",
+      "state": "review",
+      "route": "estimate",
+      "attempts": 0,
+      "elapsed": 0,
+      "reason": "sparse"
+    }
+  ],
+  "outbox": [
+    {
+      "id": "R-204",
+      "route": "repair",
+      "attempts": 3,
+      "elapsed": 3000
+    },
+    {
+      "id": "R-205",
+      "route": "billing",
+      "attempts": 1,
+      "elapsed": 0
+    }
+  ],
+  "history": [
+    {
+      "index": 1,
+      "id": "R-204",
+      "code": "accepted"
+    },
+    {
+      "index": 2,
+      "id": "R-204",
+      "code": "classified",
+      "route": "repair",
+      "score": 99
+    },
+    {
+      "index": 3,
+      "id": "R-204",
+      "code": "unavailable",
+      "attempt": 1,
+      "wait": 0,
+      "at": 0,
+      "status": 503
+    },
+    {
+      "index": 4,
+      "id": "R-204",
+      "code": "unavailable",
+      "attempt": 2,
+      "wait": 1000,
+      "at": 1000,
+      "status": 503
+    },
+    {
+      "index": 5,
+      "id": "R-204",
+      "code": "delivered",
+      "attempt": 3,
+      "wait": 2000,
+      "at": 3000,
+      "status": 201,
+      "route": "repair"
+    },
+    {
+      "index": 6,
+      "id": "R-204",
+      "code": "duplicate"
+    },
+    {
+      "index": 7,
+      "id": "R-205",
+      "code": "accepted"
+    },
+    {
+      "index": 8,
+      "id": "R-205",
+      "code": "classified",
+      "route": "billing",
+      "score": 86
+    },
+    {
+      "index": 9,
+      "id": "R-205",
+      "code": "review",
+      "reason": "payment"
+    },
+    {
+      "index": 10,
+      "id": "R-205",
+      "code": "approved",
+      "route": "billing"
+    },
+    {
+      "index": 11,
+      "id": "R-205",
+      "code": "delivered",
+      "attempt": 1,
+      "wait": 0,
+      "at": 0,
+      "status": 201,
+      "route": "billing"
+    },
+    {
+      "index": 12,
+      "id": "R-206",
+      "code": "accepted"
+    },
+    {
+      "index": 13,
+      "id": "R-206",
+      "code": "classified",
+      "route": "booking",
+      "score": 82
+    },
+    {
+      "index": 14,
+      "id": "R-206",
+      "code": "unavailable",
+      "attempt": 1,
+      "wait": 0,
+      "at": 0,
+      "status": 503
+    },
+    {
+      "index": 15,
+      "id": "R-206",
+      "code": "unavailable",
+      "attempt": 2,
+      "wait": 1000,
+      "at": 1000,
+      "status": 503
+    },
+    {
+      "index": 16,
+      "id": "R-206",
+      "code": "unavailable",
+      "attempt": 3,
+      "wait": 2000,
+      "at": 3000,
+      "status": 503
+    },
+    {
+      "index": 17,
+      "id": "R-206",
+      "code": "parked"
+    },
+    {
+      "index": 18,
+      "id": "R-207",
+      "code": "accepted"
+    },
+    {
+      "index": 19,
+      "id": "R-207",
+      "code": "classified",
+      "route": "estimate",
+      "score": 57
+    },
+    {
+      "index": 20,
+      "id": "R-207",
+      "code": "review",
+      "reason": "sparse"
+    }
+  ]
+}

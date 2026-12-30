@@ -1,0 +1,162 @@
+{
+  "name": "FlowPilot - Service intake lab",
+  "id": "FP9labReplay2026",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Test run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        -610,
+        -105
+      ],
+      "id": "8479d905-d309-4ae4-9d57-72b137c52200"
+    },
+    {
+      "name": "Six events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -390,
+        -105
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{json:{events:[\n  {\n    \"id\": \"R-204\",\n    \"text\": \"The dryer motor is broken. It stopped working. Can a technician fix it?\",\n    \"failures\": 2\n  },\n  {\n    \"id\": \"R-204\",\n    \"text\": \"The dryer motor is broken. It stopped working. Can a technician fix it?\"\n  },\n  {\n    \"id\": \"R-205\",\n    \"text\": \"Please refund the duplicate charge on my invoice.\"\n  },\n  {\n    \"id\": \"R-205\",\n    \"action\": \"approve\",\n    \"route\": \"billing\"\n  },\n  {\n    \"id\": \"R-206\",\n    \"text\": \"Please reschedule my appointment for Friday.\",\n    \"failures\": 3\n  },\n  {\n    \"id\": \"R-207\",\n    \"text\": \"I have a new question about that note.\"\n  }\n]}}]"
+      },
+      "notes": "Includes a replay and a billing approval.",
+      "notesInFlow": true,
+      "id": "8479d905-d309-4ae4-9d57-72b137c52201"
+    },
+    {
+      "name": "Local POST",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -390,
+        150
+      ],
+      "webhookId": "3123072b-aedc-40fc-9d2b-3b9a93851709",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "flowpilot-intake",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "notesInFlow": true,
+      "notes": "Test URL only. Accept synthetic events on a private instance.",
+      "id": "8479d905-d309-4ae4-9d57-72b137c52202"
+    },
+    {
+      "name": "Validate batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -130,
+        10
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const corpus = {\n  repair: [\n    'The dishwasher motor stopped and makes a grinding noise',\n    'Fix the leaking pipe and repair the broken kitchen tap',\n    'Power failure the washing machine stopped working today',\n    'Need a technician to fix a fridge that leaks water',\n    'The boiler is broken and needs repair',\n    'Replace the faulty motor on my dryer'\n  ],\n  estimate: [\n    'Send a price estimate for a new kitchen installation',\n    'Request a written quote for three replacement windows',\n    'What will a complete installation cost',\n    'I need pricing before I decide to buy a new unit',\n    'Can I get an estimate for new cabinets',\n    'Quote the cost of a replacement and parts'\n  ],\n  booking: [\n    'Move my appointment to another day',\n    'Book a morning appointment for next week',\n    'Can we reschedule the visit to Friday afternoon',\n    'Confirm my scheduled inspection tomorrow',\n    'Please change the date of the booking',\n    'Cancel the Tuesday visit on the calendar'\n  ],\n  billing: [\n    'I was charged twice and would like a refund',\n    'The invoice total is incorrect and the payment is pending',\n    'Please reverse this charge on my card',\n    'Refund the extra amount on the last bill',\n    'Send a copy of my receipt for the payment',\n    'The billing amount is wrong please check the invoice'\n  ]\n}\nconst lanes = Object.keys(corpus)\nfunction validate(event) {\n  if (!event || typeof event !== 'object' || Array.isArray(event)) throw Error('Object expected')\n  if (typeof event.id!=='string' || !/^[A-Z][A-Z0-9-]{2,23}$/.test(event.id)) throw Error('Use a 3–24 character ID containing A–Z, 0–9 or a dash')\n  const {id,action='submit',route} = event\n  if (!['submit','approve','decline','retry'].includes(action)) throw Error('Unknown action')\n  if (action==='approve' && !lanes.includes(route)) throw Error('Choose an approved queue')\n  if (action==='submit') {\n    if (typeof event.text!=='string' || !event.text.trim() || event.text.length>320) throw Error('Enter between 1 and 320 characters')\n    const failures=event.failures??0\n    if (!Number.isInteger(failures) || failures<0 || failures>3) throw Error('Expected 0 to 3 failures')\n    return {action,id,text:event.text.trim().replace(/\\s+/g,' '),failures}\n  }\n  return action==='approve'?{action,id,route}:{action,id}\n}\nfunction packet(input) {\n  const list=Array.isArray(input)?input:input?.events??[input]\n  if(!Array.isArray(list)||list.length<1||list.length>40) throw Error('Supply 1–40 events')\n  return list.map(validate)\n}\n\nconst input=$input.first().json;\nreturn [{json:{events:packet(input.body ?? input)}}]"
+      },
+      "notes": "1–40 ordered events. Invalid batches fail closed.",
+      "notesInFlow": true,
+      "id": "8479d905-d309-4ae4-9d57-72b137c52203"
+    },
+    {
+      "name": "Classify in memory",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        135,
+        10
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// An English-only text routing exercise. Training and inference run in memory.\n// The public examples are fictional. No credentials or model downloads.\nconst corpus = {\n  repair: [\n    'The dishwasher motor stopped and makes a grinding noise',\n    'Fix the leaking pipe and repair the broken kitchen tap',\n    'Power failure the washing machine stopped working today',\n    'Need a technician to fix a fridge that leaks water',\n    'The boiler is broken and needs repair',\n    'Replace the faulty motor on my dryer'\n  ],\n  estimate: [\n    'Send a price estimate for a new kitchen installation',\n    'Request a written quote for three replacement windows',\n    'What will a complete installation cost',\n    'I need pricing before I decide to buy a new unit',\n    'Can I get an estimate for new cabinets',\n    'Quote the cost of a replacement and parts'\n  ],\n  booking: [\n    'Move my appointment to another day',\n    'Book a morning appointment for next week',\n    'Can we reschedule the visit to Friday afternoon',\n    'Confirm my scheduled inspection tomorrow',\n    'Please change the date of the booking',\n    'Cancel the Tuesday visit on the calendar'\n  ],\n  billing: [\n    'I was charged twice and would like a refund',\n    'The invoice total is incorrect and the payment is pending',\n    'Please reverse this charge on my card',\n    'Refund the extra amount on the last bill',\n    'Send a copy of my receipt for the payment',\n    'The billing amount is wrong please check the invoice'\n  ]\n}\nconst lanes = Object.keys(corpus)\nconst stop = new Set('the a an to for my that this will of i was need and is please on can we are before at in it today you'.split(' '))\nfunction tokens(text) {\n  return (text.toLowerCase().match(/[a-z]+/g) || []).filter(w => !stop.has(w) && w.length > 1)\n}\nfunction train() {\n  const vocab = new Set()\n  const classes = Object.entries(corpus).map(([route,examples])=>{\n    const counts = new Map()\n    const words = examples.flatMap(tokens)\n    for (const w of words) {\n      vocab.add(w)\n      counts.set(w,(counts.get(w)||0)+1)\n    }\n    return {route,counts,docs:examples.length,total:words.length}\n  })\n  return {vocab,classes}\n}\nconst model = train()\nfunction classify(text) {\n  const known = tokens(text).filter(w=>model.vocab.has(w))\n  const ranked = model.classes.map(({route,counts,docs,total}) => ({\n    route, log: known.reduce((acc,w)=>acc+Math.log(((counts.get(w)||0)+1)/(total+model.vocab.size)),Math.log(docs))\n  })).sort((a,b)=>b.log-a.log)\n  const denom = ranked.reduce((sum,r)=>sum+Math.exp(r.log-ranked[0].log),0)\n  const scores = Object.fromEntries(ranked.map(r=>[r.route,Math.exp(r.log-ranked[0].log)/denom]))\n  const route = ranked[0].route\n  const terms = [...new Set(known)]\n  const sensitive = /\\b(refunds?|invoic(?:e|es|ing)|charg(?:e|ed|es|eback)|bills?|billing|payments?|paid|cards?|receipts?|reimburse\\w*|money|overpaid|credit)\\b/i.test(text)\n  const reason = sensitive || route==='billing' ? 'payment' :\n    terms.length<2 ? 'sparse' : scores[route]<.78 ? 'uncertain' : null\n  return {route,scores,terms,reason}\n}\n\n\nreturn [{json:{events:$input.first().json.events.map(e=>e.action===\"submit\"?{...e,prediction:classify(e.text)}:e)}}]"
+      },
+      "notes": "24 examples. No external model or key.",
+      "notesInFlow": true,
+      "id": "8479d905-d309-4ae4-9d57-72b137c52204"
+    },
+    {
+      "name": "Review and dispatch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        10
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function emptyState() { return {tickets:{}, outbox:[], history:[]} }\nfunction applyScored(previous,e) {\n  const {id,action}=e\n  const s=JSON.parse(JSON.stringify(previous))\n  const old=s.tickets[id]\n  const log=(code,info={})=>s.history.push({index:s.history.length+1,id,code,...info})\n  if (action==='submit' && old) {\n    log(old.text===e.text?'duplicate':'conflict')\n    return s\n  }\n  if(action!=='submit' && !old) throw Error('No such request')\n  if (action==='submit') {\n    log('accepted')\n    s.tickets[id]={id,text:e.text,prediction:e.prediction,route:e.prediction.route,remaining:e.failures,attempts:0,elapsed:0,state:'pending'}\n    log('classified',{route:e.prediction.route,score:Math.round(e.prediction.scores[e.prediction.route]*100)})\n    if(e.prediction.reason) {\n      log('review',{reason:e.prediction.reason})\n      s.tickets[id].state='review'\n      return s\n    }\n  } else if(action==='retry') {\n    if(old.state!=='parked') throw Error('Only a parked request may be retried')\n    log('retried')\n  } else {\n    if(old.state!=='review') throw Error('Only an open review can be decided')\n    if(action==='decline') {\n      old.state='declined'\n      log('declined')\n      return s\n    }\n    old.route=e.route\n    log('approved',{route:old.route})\n  }\n  const item=s.tickets[id]\n  for (const wait of [0,1000,2000]) {\n    item.attempts++\n    item.elapsed+=wait\n    if (item.remaining>0) {\n      item.remaining--\n      log('unavailable',{attempt:item.attempts,wait,at:item.elapsed,status:503})\n      continue\n    }\n    if (s.outbox.some(r=>r.id===id)) throw Error('Write invariant failed')\n    s.outbox.push({id,route:item.route,attempts:item.attempts,elapsed:item.elapsed})\n    log('delivered',{attempt:item.attempts,wait,at:item.elapsed,status:201,route:item.route})\n    item.state='delivered'\n    return s\n  }\n  item.state='parked'\n  log('parked')\n  return s\n}\nfunction report(s) {\n  const requests=Object.values(s.tickets).map(({id,state,route,attempts,elapsed,prediction})=>({\n    id,state,route,attempts,elapsed,reason:prediction.reason\n  }))\n  return {requests,outbox:s.outbox,history:s.history}\n}\n\nreturn [{json:report($input.first().json.events.reduce(applyScored,emptyState()))}]"
+      },
+      "notes": "Virtual retries and mock outbox. No external writes.",
+      "notesInFlow": true,
+      "id": "8479d905-d309-4ae4-9d57-72b137c52205"
+    }
+  ],
+  "connections": {
+    "Test run": {
+      "main": [
+        [
+          {
+            "node": "Six events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Six events": {
+      "main": [
+        [
+          {
+            "node": "Validate batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Local POST": {
+      "main": [
+        [
+          {
+            "node": "Validate batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate batch": {
+      "main": [
+        [
+          {
+            "node": "Classify in memory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify in memory": {
+      "main": [
+        [
+          {
+            "node": "Review and dispatch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
